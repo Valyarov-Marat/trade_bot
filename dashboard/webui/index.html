@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>TBOT · пульт управления</title>
+<style>
+  :root { --bg:#07090d; --panel:#0c1016; --panel2:#0a0d12; --b:#1c2430; --b2:#141a24;
+          --fg:#d7e2ee; --mut:#5c6c80; --grn:#26d07c; --red:#ff4d5e; --amb:#e6a817; --cyan:#38bdf8;
+          --mono:Consolas,'JetBrains Mono','Cascadia Mono',monospace; }
+  * { box-sizing:border-box; }
+  html { scrollbar-color:#223042 #0a0d12; }
+  body { margin:0; background:
+           radial-gradient(1200px 500px at 70% -10%, rgba(56,189,248,.05), transparent 60%),
+           radial-gradient(900px 400px at 10% 110%, rgba(38,208,124,.04), transparent 60%),
+           var(--bg);
+         color:var(--fg); font:13px/1.5 'Segoe UI',system-ui,sans-serif; }
+  ::-webkit-scrollbar{width:8px;height:8px} ::-webkit-scrollbar-thumb{background:#223042;border-radius:4px}
+
+  /* ── шапка ── */
+  header { display:flex; align-items:center; gap:14px; padding:8px 16px;
+           border-bottom:1px solid var(--b); background:linear-gradient(180deg,#0e131b,#0a0e14);
+           position:sticky; top:0; z-index:5; }
+  .logo { font:700 15px var(--mono); letter-spacing:2px; color:var(--grn);
+          text-shadow:0 0 12px rgba(38,208,124,.45); white-space:nowrap; }
+  .logo b { color:var(--fg); }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--red); display:inline-block; }
+  .dot.on { background:var(--grn); box-shadow:0 0 8px var(--grn); animation:pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity:.55 } }
+  .clock { margin-left:auto; font:12px var(--mono); color:var(--mut); text-align:right; white-space:nowrap; }
+  .clock b { color:var(--fg); font-weight:600; }
+  .ro { font:10px var(--mono); letter-spacing:1px; color:var(--amb); border:1px solid #3a2f12;
+        background:#171204; border-radius:4px; padding:1px 7px; }
+
+  /* ── бегущая строка ── */
+  .tapewrap { overflow:hidden; border-bottom:1px solid var(--b2); background:#080b10; height:26px; }
+  .tape { display:inline-flex; gap:26px; white-space:nowrap; padding:4px 0; font:12px var(--mono);
+          animation:tape 55s linear infinite; will-change:transform; }
+  .tape:hover { animation-play-state:paused; }
+  @keyframes tape { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  .tk { color:var(--mut); } .tk b { color:var(--fg); font-weight:600; }
+  .up { color:var(--grn); } .dn { color:var(--red); }
+
+  /* ── LED-статусы ботов ── */
+  .bots { display:flex; flex-wrap:wrap; gap:8px 18px; padding:7px 16px; background:#090c11;
+          border-bottom:1px solid var(--b2); font:11px var(--mono); }
+  .bot { display:flex; align-items:center; gap:7px; color:var(--mut); }
+  .led { width:8px; height:8px; border-radius:50%; background:#39424e; }
+  .led.on { background:var(--grn); box-shadow:0 0 7px var(--grn); animation:pulse 2.4s infinite; }
+  .led.off { background:var(--red); box-shadow:0 0 5px rgba(255,77,94,.6); }
+  .bot b { color:var(--fg); font-weight:600; letter-spacing:.5px; }
+  .chip { font-size:9px; letter-spacing:1px; border-radius:3px; padding:0 4px; border:1px solid; line-height:14px; }
+  .chip.real { color:var(--grn); border-color:#14532d; background:#04150c; }
+  .chip.demo { color:var(--amb); border-color:#3a2f12; background:#171204; }
+  .chip.dry  { color:var(--cyan); border-color:#164e63; background:#041219; }
+
+  /* ── сетка ── */
+  .wrap { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:14px 16px; max-width:1320px; margin:0 auto; }
+  .panel { background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--b);
+           border-radius:8px; padding:10px 14px 12px; position:relative; }
+  .panel::before { content:""; position:absolute; top:0; left:0; right:0; height:1px;
+           background:linear-gradient(90deg,transparent,rgba(56,189,248,.35),transparent); }
+  .panel h2 { font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.14em; color:var(--cyan);
+              margin:0 0 9px; display:flex; align-items:center; gap:8px; }
+  .panel h2::before { content:"▮"; color:#1c2c3d; }
+  .full { grid-column:1 / -1; }
+  table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+  th,td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--b2); font-variant-numeric:tabular-nums; }
+  th { color:var(--mut); font-weight:500; font-size:10px; text-transform:uppercase; letter-spacing:.08em; }
+  tbody tr:hover { background:rgba(56,189,248,.045); }
+  pre { margin:0; max-height:280px; overflow:auto; background:#05070b; border:1px solid var(--b2);
+        border-radius:6px; padding:10px; font:11px/1.5 var(--mono); white-space:pre-wrap; color:#8ea3bb; }
+  select, button { font:12px var(--mono); color:var(--fg); background:#111823; border:1px solid var(--b);
+                   border-radius:5px; padding:5px 10px; cursor:pointer; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .mut { color:var(--mut); }
+  .big { font-size:19px; font-weight:600; font-family:var(--mono); }
+  canvas { width:100%; height:280px; display:block; }
+  .leg { font-size:11px; color:var(--mut); margin-top:7px; }
+  .smallbtn { padding:2px 9px; font-size:11px; }
+  .pos { color:var(--grn); } .neg { color:var(--red); } .warn { color:var(--amb); }
+
+  /* KPI */
+  .kpis { grid-column:1/-1; display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }
+  .kpi { background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--b);
+         border-radius:8px; padding:8px 12px 9px; }
+  .kpi .k { font:10px var(--mono); color:var(--mut); text-transform:uppercase; letter-spacing:.08em; white-space:nowrap; }
+  .kpi .v { font:600 19px var(--mono); margin-top:3px; font-variant-numeric:tabular-nums; }
+  .kpi.hl { border-color:#14532d; box-shadow:0 0 0 1px rgba(38,208,124,.12) inset; }
+
+  /* доска треков */
+  .tgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; align-items:stretch; }
+  .tcard { border:1px solid var(--b); border-left-width:3px; border-radius:8px; padding:10px 12px;
+           position:relative; background:linear-gradient(180deg,#0d1218,#0a0e13);
+           display:flex; flex-direction:column; min-height:168px; }
+  .tcard.real { border-left-color:var(--grn); }
+  .tcard.demo { border-left-color:var(--amb); }
+  .tcard.banned { border-left-color:var(--red); }
+  .tcard-h { font:600 12px var(--mono); letter-spacing:.03em; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .tcard-total { font:12px var(--mono); margin:3px 0 8px; }
+  .tcard table { margin-top:auto; }
+  .acctbadge { font:700 9px var(--mono); letter-spacing:1px; border:1px solid; border-radius:3px;
+               padding:0 5px; white-space:nowrap; line-height:15px; }
+
+  /* сегмент-переключатели */
+  .phead { display:flex; justify-content:space-between; align-items:center; margin:0 0 9px; }
+  .phead h2 { margin:0; }
+  .seg { display:inline-flex; border:1px solid var(--b); border-radius:5px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:2px 10px; font:600 10px var(--mono); letter-spacing:.6px;
+                background:#0f151f; color:var(--mut); }
+  .seg button.on.demo { background:#1c1608; color:var(--amb); }
+  .seg button.on.real { background:#06180e; color:var(--grn); }
+
+  th.sortable { cursor:pointer; user-select:none; } th.sortable:hover { color:var(--fg); }
+  @media (max-width:900px){ .wrap{grid-template-columns:1fr;} .kpis{grid-template-columns:repeat(2,1fr);} }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">⚡ TBOT<b>·CONSOLE</b></span>
+  <span><span id="dot" class="dot"></span> <span id="state" style="font:12px var(--mono)">…</span></span>
+  <span class="mut" id="cfgRunning" style="font:11px var(--mono)"></span>
+  <span class="ro">READ-ONLY</span>
+  <span class="clock"><b id="clkLocal">--:--:--</b> local &nbsp;·&nbsp; <b id="clkUtc">--:--:--</b> UTC<br>
+    <span id="updated" style="font-size:10px">—</span></span>
+</header>
+
+<div class="tapewrap"><div class="tape" id="tape"><span class="tk mut">загрузка котировок…</span></div></div>
+<div class="bots" id="bots"><span class="mut">статусы ботов…</span></div>
+
+<div class="wrap">
+  <div class="kpis" id="kpis">
+    <div class="kpi hl"><div class="k">Капитал · РЕАЛ</div><div class="v" id="kRealEq">—</div></div>
+    <div class="kpi"><div class="k">Капитал · демо</div><div class="v" id="kEquity">—</div></div>
+    <div class="kpi"><div class="k">P&L сегодня · демо</div><div class="v" id="kDay">—</div></div>
+    <div class="kpi"><div class="k">Тек. просадка</div><div class="v" id="kCurDD">—</div></div>
+    <div class="kpi"><div class="k">Макс. просадка</div><div class="v" id="kMaxDD">—</div></div>
+    <div class="kpi"><div class="k">Позиции</div><div class="v" id="kPos">—</div></div>
+    <div class="kpi"><div class="k">Maker fill</div><div class="v" id="kFill">—</div></div>
+  </div>
+
+  <div class="panel full">
+    <h2>Стратегии — вклад в результат</h2>
+    <div id="tracks"><div class="mut">загрузка…</div></div>
+    <div class="leg">реализованный P&L (FIFO с биржи) + uPnL − комиссии. Зелёная кромка = РЕАЛ-счёт, жёлтая = демо. <b>A</b> breakout · <b>B</b> MM (<span style="color:var(--red);font-weight:700">BANNED</span>) · <b>C</b> памп-фейд (шадоу на демо, строгий на реале) · <b>E</b> акции (стоп) · <b>F</b> VRP ждёт капитала.</div>
+  </div>
+
+  <div class="panel">
+    <div class="phead"><h2>Активные позиции</h2><div class="seg" id="segPos"></div></div>
+    <table id="positions"><thead><tr><th>символ</th><th>сторона</th><th>вход</th><th>тек.</th><th>uPnL</th><th>SL/TP</th></tr></thead><tbody><tr><td class="mut" colspan=6>нет позиций</td></tr></tbody></table>
+  </div>
+
+  <div class="panel">
+    <div class="phead"><h2>Здоровье исполнения</h2><div class="seg" id="segExec"></div></div>
+    <table id="exec"><tbody><tr><td class="mut">загрузка…</td></tr></tbody></table>
+    <div class="leg" id="execLeg">мейкер-филл из логов стратегий.</div>
+  </div>
+
+  <div class="panel full">
+    <h2>Подбор активов (24ч)</h2>
+    <div class="row" style="margin-bottom:8px">
+      <span class="mut">сортировка:</span>
+      <select id="scrBy" onchange="loadScreener()">
+        <option value="turnover">по обороту (ликвидность)</option>
+        <option value="volatility">по волатильности |Δ|</option>
+        <option value="momentum">по импульсу (рост)</option>
+      </select>
+    </div>
+    <table id="scr"><thead><tr><th>символ</th><th>рынок</th><th>цена</th><th>оборот 24ч</th><th>Δ 24ч %</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="panel full">
+    <div class="phead"><h2>Динамика капитала (totalEquity, USDT)</h2><div class="seg" id="segBal"></div></div>
+    <canvas id="chart"></canvas>
+    <div class="leg">переключатель РЕАЛ/ДЕМО управляет графиком и балансом ниже; точки ~раз в 20с при открытой панели</div>
+  </div>
+
+  <div class="panel">
+    <h2 id="balTitle">Баланс (демо)</h2>
+    <table id="bal"><tbody><tr><td class="mut">загрузка…</td></tr></tbody></table>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Сделки (с биржи)</h2>
+      <button class="smallbtn" onclick="exportTrades()">⤓ CSV</button>
+    </div>
+    <table id="trades"><thead><tr><th>время</th><th>символ</th><th>страт.</th><th>сторона</th><th>цена</th><th>кол-во</th><th>рез. %</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="panel full">
+    <h2>Лог (trading.log)</h2>
+    <pre id="log">…</pre>
+  </div>
+</div>
+
+<script>
+async function j(url, opt){ try{ const r=await fetch(url,opt); return await r.json(); }catch(e){ return null; } }
+async function t(url){ try{ const r=await fetch(url); return await r.text(); }catch(e){ return ""; } }
+
+/* часы */
+function tickClock(){ const d=new Date();
+  const f=x=>String(x).padStart(2,'0');
+  document.getElementById('clkLocal').textContent=`${f(d.getHours())}:${f(d.getMinutes())}:${f(d.getSeconds())}`;
+  document.getElementById('clkUtc').textContent=`${f(d.getUTCHours())}:${f(d.getUTCMinutes())}:${f(d.getUTCSeconds())}`; }
+setInterval(tickClock,1000); tickClock();
+
+/* переключатели счёта */
+const ACCT = { pos:'demo', exec:'demo', bal:'demo' };
+const SEGID = { pos:'segPos', exec:'segExec', bal:'segBal' };
+function renderSeg(key){
+  const el=document.getElementById(SEGID[key]); if(!el) return;
+  el.innerHTML = ['demo','real'].map(a=>
+    `<button class="${ACCT[key]===a?('on '+a):''}" onclick="pickAcct('${key}','${a}')">${a==='real'?'РЕАЛ':'ДЕМО'}</button>`
+  ).join('');
+}
+function pickAcct(key,a){
+  ACCT[key]=a; renderSeg(key);
+  if(key==='pos') loadPositions();
+  else if(key==='exec') loadExecution();
+  else if(key==='bal'){ loadBalance(); loadEquityChart(); }
+}
+function initSegs(){ renderSeg('pos'); renderSeg('exec'); renderSeg('bal'); }
+
+/* LED-статусы ботов */
+async function loadBots(){
+  const r=await j('/api/bots'); const el=document.getElementById('bots'); if(!r||!r.ok||!el) return;
+  el.innerHTML=r.bots.map(b=>`<span class="bot">
+    <span class="led ${b.alive?'on':'off'}"></span><b>${b.id}</b> ${b.name}
+    <span class="chip ${b.acct}">${b.acct==='real'?'РЕАЛ':(b.acct==='dry'?'DRY':'ДЕМО')}</span>
+    <span style="font-size:10px">${b.info||''}</span></span>`).join('');
+}
+
+/* бегущая строка из скринера */
+function buildTape(rows){
+  const el=document.getElementById('tape'); if(!el||!rows||!rows.length) return;
+  const one=rows.map(x=>`<span class="tk"><b>${x.symbol.replace('USDT','')}</b> ${(+x.last).toLocaleString(undefined,{maximumFractionDigits:6})} <span class="${x.pct>=0?'up':'dn'}">${x.pct>=0?'▲':'▼'}${Math.abs(x.pct)}%</span></span>`).join('<span class="tk mut"> · </span>');
+  el.innerHTML=one+'<span class="tk mut"> · </span>'+one; /* дубль для бесшовной петли */
+}
+let chosenSym = "";
+function setSym(s){ chosenSym = s; }
+async function loadScreener(){
+  const by = document.getElementById('scrBy').value;
+  const r = await j('/api/screener?by='+by);
+  const tb = document.querySelector('#scr tbody');
+  if(r && r.ok){
+    buildTape(r.rows);
+    tb.innerHTML = r.rows.map(x=>`<tr style="cursor:pointer" onclick="setSym('${x.symbol}')">
+      <td><b>${x.symbol}</b></td><td><span class="mut">${x.cat==='linear'?'perp':x.cat||'spot'}</span></td><td>${x.last}</td><td>${(+x.turnover).toLocaleString()}</td>
+      <td class="${x.pct>=0?'pos':'neg'}">${x.pct>=0?'+':''}${x.pct}</td></tr>`).join('');
+  } else if(r){ tb.innerHTML = `<tr><td class="mut" colspan=5>${r.error||'нет данных'}</td></tr>`; }
+}
+
+/* график капитала — терминальный вид */
+function drawChart(eq){
+  const cv = document.getElementById('chart');
+  const ctx = cv.getContext('2d');
+  const W = cv.width = cv.clientWidth || 600, H = cv.height = 280;
+  ctx.clearRect(0,0,W,H);
+  const pts = (eq && eq.ok && eq.points) ? eq.points : [];
+  if(pts.length<2){ ctx.fillStyle='#5c6c80'; ctx.font='12px Consolas'; ctx.fillText('накопление данных…', 12, 20); return; }
+  const padL=8, padR=64, padT=12, padB=24;
+  const xs = pts.map(d=>d.ts), ys = pts.map(d=>d.eq);
+  const minT=Math.min(...xs), maxT=Math.max(...xs);
+  let minE=Math.min(...ys), maxE=Math.max(...ys);
+  if(maxE-minE < 1e-6){ minE-=1; maxE+=1; }
+  const X = tt => padL + (tt-minT)/((maxT-minT)||1)*(W-padL-padR);
+  const Y = v => H-padB - (v-minE)/((maxE-minE)||1)*(H-padT-padB);
+  /* сетка + y-подписи */
+  ctx.font='10px Consolas'; ctx.textBaseline='middle';
+  for(let g=0; g<=4; g++){
+    const v=minE+(maxE-minE)*g/4, y=Y(v);
+    ctx.strokeStyle='rgba(28,36,48,.8)'; ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    ctx.fillStyle='#5c6c80'; ctx.fillText(v.toLocaleString(undefined,{maximumFractionDigits:v<100?2:0}), W-padR+6, y);
+  }
+  /* x-подписи: старт/финиш */
+  ctx.fillStyle='#5c6c80'; ctx.textBaseline='alphabetic';
+  ctx.fillText(new Date(minT).toLocaleString([],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}), padL, H-8);
+  const endLbl=new Date(maxT).toLocaleString([],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  ctx.fillText(endLbl, W-padR-ctx.measureText(endLbl).width, H-8);
+  const first = ys[0], last = ys[ys.length-1];
+  const up = last>=first, col = up?'#26d07c':'#ff4d5e';
+  /* градиентная заливка */
+  const grad=ctx.createLinearGradient(0,padT,0,H-padB);
+  grad.addColorStop(0, up?'rgba(38,208,124,.22)':'rgba(255,77,94,.22)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.beginPath(); pts.forEach((d,i)=>{ const x=X(d.ts), y=Y(d.eq); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.lineTo(X(maxT),H-padB); ctx.lineTo(X(minT),H-padB); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+  /* линия + свечение */
+  ctx.shadowColor=col; ctx.shadowBlur=6;
+  ctx.strokeStyle=col; ctx.lineWidth=1.6; ctx.beginPath();
+  pts.forEach((d,i)=>{ const x=X(d.ts), y=Y(d.eq); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
+  ctx.shadowBlur=0;
+  /* последняя цена — маркер на правой оси */
+  const ly=Y(last);
+  ctx.fillStyle=col; ctx.fillRect(W-padR, ly-9, padR-2, 18);
+  ctx.fillStyle='#06090d'; ctx.font='bold 11px Consolas'; ctx.textBaseline='middle';
+  ctx.fillText(last.toLocaleString(undefined,{maximumFractionDigits:last<100?2:0}), W-padR+5, ly);
+  const dPct = first>0 ? (last-first)/first*100 : 0;
+  ctx.fillStyle=col; ctx.font='11px Consolas'; ctx.textBaseline='alphabetic';
+  ctx.fillText((dPct>=0?'+':'')+dPct.toFixed(2)+'% за период', padL+4, padT+10);
+}
+
+async function refresh(){
+  const s = await j('/api/status');
+  if(s){
+    document.getElementById('dot').className = 'dot' + (s.running?' on':'');
+    document.getElementById('state').textContent = s.running ? 'A: работает' : 'A: остановлен';
+    document.getElementById('cfgRunning').textContent = s.running && s.config ? ('cfg: '+s.config) : '';
+  }
+  loadBalance(); loadRealEq();
+  const tr = await j('/api/trades');
+  const tt = document.querySelector('#trades tbody');
+  window.lastTrades = (tr && tr.ok) ? tr.rows : [];
+  if(tr && tr.ok){
+    tt.innerHTML = tr.rows.length ? tr.rows.map(r=>{
+      const res = (r.pct===null||r.pct===undefined)
+        ? `<span class="mut">вход</span>`
+        : `<span class="${r.pct>=0?'pos':'neg'}" style="font-weight:600">${r.pct>=0?'+':''}${r.pct}%</span>`;
+      return `<tr><td>${new Date(+r.time).toLocaleTimeString()}</td>
+        <td>${r.symbol} <span class="mut">${r.cat==='linear'?'perp':r.cat||''}</span></td>
+        <td><span class="mut">${r.strat||'—'}</span></td>
+        <td class="${r.side==='buy'?'pos':'neg'}">${r.side}</td>
+        <td>${(+r.price).toLocaleString(undefined,{maximumFractionDigits:6})}</td>
+        <td>${(+r.qty)}</td><td>${res}</td></tr>`;
+    }).join('') : '<tr><td class="mut" colspan=7>пока нет сделок</td></tr>';
+  } else if(tr){ tt.innerHTML = `<tr><td class="mut" colspan=7>${tr.error||'нет данных'}</td></tr>`; }
+  loadEquityChart();
+  loadKpi(); loadTracks(); loadExecution(); loadPositions(); loadBots();
+  document.getElementById('log').textContent = await t('/api/logs?file=trading&n=80') || '(пусто)';
+  document.getElementById('updated').textContent = 'обновлено ' + new Date().toLocaleTimeString();
+}
+
+function setColored(id, val, suffix, invert){
+  const el=document.getElementById(id); if(!el) return;
+  const n=+val; const good = invert ? n<=0 : n>=0;
+  el.className='v '+(n===0?'':(good?'pos':'neg'));
+  el.textContent=(n>=0&&!invert?'+':'')+(typeof val==='number'?val.toLocaleString(undefined,{maximumFractionDigits:2}):val)+(suffix||'');
+}
+async function loadKpi(){
+  const k=await j('/api/kpi'); if(!k||!k.ok) return;
+  document.getElementById('kEquity').textContent=(+k.equity).toLocaleString(undefined,{maximumFractionDigits:0})+' $';
+  setColored('kDay', k.day_pnl, ' $');
+  const cd=document.getElementById('kCurDD'); cd.textContent='-'+k.cur_dd+'%'; cd.className='v '+(k.cur_dd>5?'neg':(k.cur_dd>2?'warn':''));
+  document.getElementById('kMaxDD').textContent='-'+k.max_dd+'%';
+  const kp=document.getElementById('kPos'); kp.textContent=k.open_positions; kp.className='v';
+}
+async function loadRealEq(){
+  const b=await j('/api/balance?acct=real'); const el=document.getElementById('kRealEq'); if(!el) return;
+  if(b&&b.ok&&b.equity){ el.textContent=(+b.equity).toLocaleString(undefined,{maximumFractionDigits:2})+' $'; el.className='v pos'; }
+  else { el.textContent='—'; }
+}
+async function loadTracks(){
+  const r=await j('/api/tracks'); const el=document.getElementById('tracks'); if(!el) return;
+  if(!r||!r.ok){ el.innerHTML=`<div class="mut">${(r&&r.error)||'нет данных'}</div>`; return; }
+  const L={A:'ТРЕК A · BREAKOUT · 10 пар (1ч)', B:'ТРЕК B · МАРКЕТ-МЕЙКЕР', C:'ТРЕК C · ПАМП-ФЕЙД 15m · демо-шадоу', E:'РЕАЛ-СЧЁТ · C памп-фейд 15m строгий'};
+  const since = r.since ? `<div class="mut" style="font:10px var(--mono);margin:-2px 0 8px">старт раунда: ${new Date(+r.since).toLocaleString()}</div>` : '';
+  const cards = r.tracks.map(t=>{
+    const label = L[t.name]||t.name;
+    const real = !!t.real;
+    const banned = (t.name==='B');
+    const cls = banned ? 'banned' : (real ? 'real' : 'demo');
+    const rows = t.symbols.length ? t.symbols.map(s=>`<tr>
+      <td><b>${s.symbol}</b></td><td>${s.trades}</td>
+      <td class="${s.realized>=0?'pos':'neg'}">${s.realized>=0?'+':''}${s.realized}</td>
+      <td class="${s.upnl>=0?'pos':'neg'}">${s.upnl>=0?'+':''}${s.upnl}</td>
+      <td class="${s.total>=0?'pos':'neg'}" style="font-weight:600">${s.total>=0?'+':''}${s.total}</td></tr>`).join('')
+      : `<tr><td class="mut" colspan=5>пока нет сделок</td></tr>`;
+    const badge = banned ? ''
+      : (real ? `<span class="acctbadge" style="color:var(--grn);border-color:#14532d">РЕАЛ</span>`
+              : `<span class="acctbadge" style="color:var(--amb);border-color:#3a2f12">ДЕМО</span>`);
+    const note = t.note ? `<div class="mut" style="font-size:11px;margin-top:4px;color:var(--amb)">⏳ ${t.note}</div>` : '';
+    const stamp = banned ? `<div style="position:absolute;top:44%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);border:3px double var(--red);color:var(--red);padding:2px 14px;font:800 24px/1 Arial;letter-spacing:5px;border-radius:8px;opacity:.8;pointer-events:none;z-index:5">BANNED</div>` : '';
+    return `<div class="tcard ${cls}">
+      ${stamp}
+      <div style="${banned?'opacity:.45;filter:grayscale(.6)':''}; display:flex; flex-direction:column; flex:1">
+        <div class="tcard-h"><span>${label}</span>${badge}</div>
+        <div class="tcard-total ${t.total>=0?'pos':'neg'}">итог: ${t.total>=0?'+':''}${t.total} USDT</div>
+        <table><thead><tr><th>символ</th><th>сд.</th><th>реализ.</th><th>uPnL</th><th>итог</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+        <div class="mut" style="font-size:10px;margin-top:6px;font-family:var(--mono)">комиссии ${t.fees} · сделок ${t.trades}</div>
+        ${note}
+      </div>
+    </div>`;
+  }).join('');
+  el.innerHTML = since + `<div class="tgrid">${cards}</div>`;
+}
+async function loadExecution(){
+  const e=await j('/api/execution?acct='+ACCT.exec); const tb=document.querySelector('#exec tbody'); if(!e||!e.ok||!tb) return;
+  const hl=e.headline||{label:'fill-rate',value:e.fill_rate+'%',color:'var(--fg)'};
+  let html=`<tr><td>${hl.label}</td><td style="color:${hl.color};font-weight:600">${hl.value}</td></tr>`;
+  (e.rows||[]).forEach(r=>{ html+=`<tr><td>${r.k}</td><td>${r.v}</td></tr>`; });
+  tb.innerHTML=html;
+  if(ACCT.exec==='demo'){ const kf=document.getElementById('kFill'); if(kf) kf.textContent=e.fill_rate+'%'; }
+  const leg=document.getElementById('execLeg'); if(leg) leg.textContent = ACCT.exec==='real'
+    ? 'реал: доля ордеров C+E, принятых биржей (retCode=0), из логов раннеров.'
+    : 'демо: мейкер-филл из логов стратегий; низкий fill-rate = вход не успевает за сигналом.';
+}
+async function loadPositions(){
+  const p=await j('/api/positions?acct='+ACCT.pos); const tb=document.querySelector('#positions tbody'); if(!tb) return;
+  if(p&&p.ok&&p.rows.length){
+    tb.innerHTML=p.rows.map(x=>`<tr>
+      <td>${x.symbol}</td><td class="${x.side==='buy'?'pos':'neg'}">${x.side}</td>
+      <td>${x.entry}</td><td>${x.mark}</td>
+      <td class="${x.upnl>=0?'pos':'neg'}">${x.upnl>=0?'+':''}${(+x.upnl).toFixed(2)}</td>
+      <td class="mut">${x.sl||'—'}/${x.tp||'—'}</td></tr>`).join('');
+  } else if(p&&!p.ok){ tb.innerHTML=`<tr><td class="mut" colspan=6>${p.error||'нет данных'}</td></tr>`; }
+  else { tb.innerHTML='<tr><td class="mut" colspan=6>нет позиций</td></tr>'; }
+}
+async function loadBalance(){
+  const b=await j('/api/balance?acct='+ACCT.bal); const bt=document.querySelector('#bal tbody'); if(!bt) return;
+  const tt=document.getElementById('balTitle'); if(tt) tt.textContent='Баланс ('+(ACCT.bal==='real'?'реал':'демо')+')';
+  if(b&&b.ok){ bt.innerHTML=b.coins.length ? b.coins.map(c=>`<tr><td>${c.coin}</td><td class="big">${(+c.amount).toLocaleString()}</td></tr>`).join('') : '<tr><td class="mut">нет ненулевых балансов</td></tr>'; }
+  else if(b){ bt.innerHTML=`<tr><td class="mut">${b.error||'нет ключей/сети'}</td></tr>`; }
+}
+async function loadEquityChart(){ drawChart(await j('/api/equity?acct='+ACCT.bal)); }
+function exportTrades(){
+  const rows=window.lastTrades||[]; if(!rows.length){ return; }
+  const head='time,symbol,cat,strategy,side,price,qty,pct';
+  const lines=rows.map(r=>[new Date(+r.time).toISOString(),r.symbol,r.cat,r.strat||'',r.side,r.price,r.qty,(r.pct==null?'':r.pct)].join(','));
+  const blob=new Blob([head+'\n'+lines.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='tbot-trades.csv'; a.click();
+}
+initSegs(); loadScreener(); refresh();
+setInterval(refresh, 7000); setInterval(loadScreener, 20000);
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+# ─── СЕКРЕТЫ — НИКОГДА не коммитить ───
+config/secrets.env
+*.secret
+*.pem
+*_ed25519
+*_ed25519.pub
+known_hosts
+alloc.json
+
+# ─── Крупные данные (перекачиваются с биржи) ───
+data/
+datasets/
+*.parquet
+
+# ─── Рантайм / артефакты ───
+logs/
+**/logs/
+*.log
+.hb
+.hb-shadow
+STOP
+STOP_ALL
+STOP-shadow
+trackE-start.txt
+revalidate-state.json
+
+# ─── Сборка C++ движка (Track A) ───
+build/
+vcpkg_installed/
+*.o
+*.obj
+*.exe
+
+# ─── ОС / IDE ───
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+*.user

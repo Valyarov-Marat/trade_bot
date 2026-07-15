@@ -1,0 +1,36 @@
+{
+  "profile": "A-breakout-all",
+  "mode": "live",
+  "exchange": {
+    "name": "bybit", "demo": true, "testnet": false, "category": "linear",
+    "rest_base": "https://api-demo.bybit.com",
+    "ws_public": "wss://stream.bybit.com/v5/public/linear",
+    "ws_private": "wss://stream-demo.bybit.com/v5/private",
+    "recv_window_ms": 20000, "verify_tls": true,
+    "ca_bundle": "/etc/ssl/certs/ca-certificates.crt"
+  },
+  "symbols": [
+    { "symbol": "BTCUSDT",      "base": "BTC",      "quote": "USDT", "category": "linear", "price_tick": 0.1,       "qty_step": 0.001, "min_qty": 0.001, "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "ETHUSDT",      "base": "ETH",      "quote": "USDT", "category": "linear", "price_tick": 0.01,      "qty_step": 0.01,  "min_qty": 0.01,  "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "BNBUSDT",      "base": "BNB",      "quote": "USDT", "category": "linear", "price_tick": 0.01,      "qty_step": 0.01,  "min_qty": 0.01,  "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "SOLUSDT",      "base": "SOL",      "quote": "USDT", "category": "linear", "price_tick": 0.01,      "qty_step": 0.1,   "min_qty": 0.1,   "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "XRPUSDT",      "base": "XRP",      "quote": "USDT", "category": "linear", "price_tick": 0.0001,    "qty_step": 1,     "min_qty": 1,     "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "DOGEUSDT",     "base": "DOGE",     "quote": "USDT", "category": "linear", "price_tick": 0.00001,   "qty_step": 1,     "min_qty": 1,     "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "AVAXUSDT",     "base": "AVAX",     "quote": "USDT", "category": "linear", "price_tick": 0.001,     "qty_step": 0.1,   "min_qty": 0.1,   "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "DOTUSDT",      "base": "DOT",      "quote": "USDT", "category": "linear", "price_tick": 0.001,     "qty_step": 0.1,   "min_qty": 0.1,   "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "LINKUSDT",     "base": "LINK",     "quote": "USDT", "category": "linear", "price_tick": 0.001,     "qty_step": 0.1,   "min_qty": 0.1,   "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 },
+    { "symbol": "1000PEPEUSDT", "base": "1000PEPE", "quote": "USDT", "category": "linear", "price_tick": 0.0000001, "qty_step": 10,    "min_qty": 10,    "min_notional": 5.0, "taker_fee": 0.00055, "maker_fee": 0.0002 }
+  ],
+  "timeframes": ["1h"],
+  "data": { "max_staleness_ms": 120000, "candle_buffer_size": 1000, "backfill_candles": 600, "orderbook_depth": 50, "reconnect_initial_ms": 500, "reconnect_max_ms": 30000, "queue_capacity": 65536 },
+  "strategy": {
+    "active": "breakout", "auto_regime_select": false, "allow_short": true, "native_sl_tp": true,
+    "maker_entries": true, "maker_offset_ticks": 1, "maker_min_offset_ticks": -1, "maker_step_ms": 20000, "maker_wait_ms": 60000, "maker_poll_ms": 2000,
+    "breakout": { "enabled": true, "channel_period": 400, "atr_period": 14, "atr_min": 0.0, "atr_sl_mult": 1.5, "atr_tp_mult": 3.0, "confirm_bars": 1, "max_trades_per_day": 50, "vol_mult": 0.0, "vol_window": 20, "retest_entry": true }
+  },
+  "risk": { "account_equity": 50000.0, "risk_per_trade_pct": 0.4, "max_position_pct": 5.0, "max_daily_loss_pct": 20.0, "max_drawdown_pct": 25.0, "max_open_positions": 5, "max_trades_per_day": 60, "assumed_slippage_pct": 0.02, "cooldown_after_loss_sec": 60, "kill_switch": false, "min_edge_mult": 1.2 },
+  "scalping": { "enabled": false },
+  "symbol_selector": { "enabled": false },
+  "logging": { "level": "info", "dir": "track-A/logs/breakout-all", "trading_file": "trading.log", "scalping_file": "scalping.log", "system_file": "system.log", "console": false },
+  "monitoring": { "enabled": true, "telegram": { "enabled": false } }
+}
